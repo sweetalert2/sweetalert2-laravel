@@ -213,3 +213,37 @@ test('Swal::broadcastPrivateToastSuccess() dispatches on a PrivateChannel with t
     expect($this->capturedEvent->broadcastOn())->toBeInstanceOf(PrivateChannel::class);
     expect($this->capturedEvent->broadcastWith())->toMatchArray(['toast' => true, 'icon' => 'success']);
 });
+
+test('Swal::broadcast() and Swal::broadcastPrivate() do not throw when the broadcaster is unavailable', function () {
+    $dispatcher = new class extends \Illuminate\Events\Dispatcher
+    {
+        public int $calls = 0;
+
+        public function dispatch($event, $payload = [], $halt = false)
+        {
+            $this->calls++;
+            throw new \Illuminate\Broadcasting\BroadcastException('Broadcaster is down');
+        }
+    };
+
+    app()->bind('Illuminate\Contracts\Broadcasting\Factory', fn () => new class($dispatcher)
+    {
+        public function __construct(private \Illuminate\Contracts\Events\Dispatcher $dispatcher) {}
+
+        public function event(mixed $event): \Illuminate\Broadcasting\PendingBroadcast
+        {
+            return new \Illuminate\Broadcasting\PendingBroadcast($this->dispatcher, $event);
+        }
+    });
+
+    Swal::broadcast('my-channel', ['title' => 'Hello!']);
+    Swal::broadcastPrivate('user.42', ['title' => 'Hello!']);
+
+    expect($dispatcher->calls)->toBe(2);
+});
+
+test('broadcast view removes the previous listener before adding a new one', function () {
+    $rendered = view('sweetalert2::broadcast', ['channel' => 'my-channel'])->render();
+
+    expect($rendered)->toMatch('/stopListening\(eventName\);\s+echoChannel\.listen\(eventName/');
+});

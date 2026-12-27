@@ -239,7 +239,7 @@ class Swal
      */
     public static function broadcast(string $channel, array $options = []): void
     {
-        broadcast(new Events\SweetAlert2BroadcastEvent($channel, $options));
+        self::dispatchBroadcast(new Events\SweetAlert2BroadcastEvent($channel, $options));
     }
 
     /**
@@ -436,7 +436,7 @@ class Swal
      */
     public static function broadcastPrivate(string $channel, array $options = []): void
     {
-        broadcast(new Events\SweetAlert2BroadcastEvent($channel, $options, private: true));
+        self::dispatchBroadcast(new Events\SweetAlert2BroadcastEvent($channel, $options, private: true));
     }
 
     /**
@@ -613,6 +613,17 @@ class Swal
     public static function broadcastPrivateToastQuestion(string $channel, array $options = []): void
     {
         self::broadcastPrivate($channel, [...$options, 'toast' => true, 'icon' => 'question']);
+    }
+
+    /**
+     * Reports broadcasting errors instead of throwing them, so that an outage of the broadcaster
+     * doesn't break the request.
+     */
+    private static function dispatchBroadcast(Events\SweetAlert2BroadcastEvent $event): void
+    {
+        rescue(function () use ($event): void {
+            broadcast($event);
+        });
     }
 
     /**

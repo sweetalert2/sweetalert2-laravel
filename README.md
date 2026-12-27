@@ -221,7 +221,19 @@ Then include the SweetAlert2 broadcast listener in your layout, specifying which
 @include('sweetalert2::broadcast', ['channel' => 'my-channel'])
 
 {{-- Listen on a private channel (e.g. per-user notifications) --}}
-@include('sweetalert2::broadcast', ['channel' => 'user.' . auth()->id(), 'private' => true])
+@auth
+  @include('sweetalert2::broadcast', ['channel' => 'user.' . auth()->id(), 'private' => true])
+@endauth
+```
+
+Private channels must be [authorized](https://laravel.com/docs/broadcasting#authorizing-channels) in `routes/channels.php`, otherwise the popups won't show up:
+
+```php
+use Illuminate\Support\Facades\Broadcast;
+
+Broadcast::channel('user.{id}', function ($user, $id) {
+    return (string) $user->id === (string) $id;
+});
 ```
 
 The listener requires `window.Echo` (Laravel Echo) to be available on the page.
@@ -251,6 +263,8 @@ Swal::broadcastPrivate('user.' . $user->id, [
     'icon'  => 'info',
 ]);
 ```
+
+If the broadcaster is unavailable, the error is reported to your application's log and the request continues.
 
 ### Helpers
 

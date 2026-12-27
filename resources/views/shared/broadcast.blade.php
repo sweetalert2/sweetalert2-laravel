@@ -31,7 +31,11 @@
     const echoChannel = window.Echo.channel(@json($channel));
     @endif
 
-    echoChannel.listen(@json('.' . Swal::SESSION_KEY), async (options) => {
+    const eventName = @json('.' . Swal::SESSION_KEY);
+
+    // This script can run more than once on the same page, e.g. with wire:navigate: keep a single listener
+    echoChannel.stopListening(eventName);
+    echoChannel.listen(eventName, async (options) => {
       if (!options || typeof options !== 'object') {
         return;
       }
