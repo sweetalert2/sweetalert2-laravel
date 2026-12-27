@@ -303,6 +303,46 @@ Swal::toastQuestion([
 ]);
 ```
 
+## Real-time Popups with Laravel Broadcasting
+
+To show a popup without a request from the page, e.g. when a queued job finishes, [set up broadcasting and Laravel Echo](https://laravel.com/docs/broadcasting), then call SweetAlert2 in an Echo listener.
+
+#### app/Events/ReportReady.php
+
+```php
+namespace App\Events;
+
+use Illuminate\Broadcasting\PrivateChannel;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+
+class ReportReady implements ShouldBroadcast
+{
+    public function __construct(private int $userId, public string $message) {}
+
+    public function broadcastOn(): PrivateChannel
+    {
+        return new PrivateChannel('App.Models.User.' . $this->userId);
+    }
+}
+```
+
+#### In your JavaScript, after Echo is configured
+
+```js
+import Swal from 'sweetalert2' // npm install sweetalert2
+
+window.Echo.private(`App.Models.User.${userId}`).listen('ReportReady', (event) => {
+  // titleText shows the message as plain text, title would render it as HTML
+  Swal.fire({ titleText: event.message, icon: 'success' })
+})
+```
+
+#### Anywhere in your app
+
+```php
+broadcast(new ReportReady($user->id, 'Your report is ready'));
+```
+
 # FAQ
 
 ## 1. How is this different to the [realrashid/sweet-alert](https://github.com/realrashid/sweet-alert) package?
